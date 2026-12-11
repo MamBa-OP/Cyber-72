@@ -140,14 +140,15 @@ window.C72Game = (() => {
     controls.run=false;el("touch-run").setAttribute("aria-pressed","false");el("walk-pad").firstElementChild.style.transform="";
   }
   function showPanel(next) {
-    panel=next;clearInput();axisUntil.clear();previous=0;C72Ambience.setPlaying(active&&next==="play");
+    panel=next;clearInput();axisUntil.clear();previous=0;C72Ambience.setPlaying(active&&(next==="play"||next==="mission"));
     const journeyOverlay=el("journey-overlay");if(journeyOverlay)journeyOverlay.hidden=next!=="journey";
     const missionOverlay=el("mission-overlay");if(missionOverlay)missionOverlay.hidden=next!=="mission";
     el("city-loading").hidden=next!=="loading"&&next!=="error"&&next!=="recovering";el("city-map").hidden=next!=="map";
     el("city-loading").setAttribute("aria-busy",String(next==="loading"));
     el("city-pause").hidden=next!=="pause";el("city-hud").hidden=next!=="play";
     if(!active)return;
-    if(next==="play"){canvas.focus({preventScroll:true});queue();}
+    if(next==="play"){follow(1,true);canvas.focus({preventScroll:true});queue();}
+    if(next==="mission")queue();
     if(next==="pause"){updateHUD();el("resume-play").focus({preventScroll:true});}
     if(next==="map"){updateHUD();el("close-map").focus({preventScroll:true});}
     if(next==="recovering")el("load-caption").textContent=w().recovering;
@@ -219,7 +220,7 @@ window.C72Game = (() => {
     world.branches.sort((a,b)=>C72District.retailNames[a.key].tile-C72District.retailNames[b.key].tile);
     hero=C72People.create({role:"player",seed:72});scene.add(hero.root);
     life=await C72Life.create(scene,world,loading);
-    missions=window.C72Missions?.create({scene,world,life,player,camera,prefs,portrait,livePortrait:(person,output,energy)=>window.C72Portrait?.start(renderer,person,output,energy)||(()=>{}),death,panel:showPanel,restart:restartGame,sound:()=>sfx()});
+    missions=window.C72Missions?.create({scene,world,life,player,camera,hero,prefs,portrait,livePortrait:(person,output,energy)=>window.C72Portrait?.start(renderer,person,output,energy)||(()=>{}),death,panel:showPanel,restart:restartGame,sound:()=>sfx()});
     missions?.prepare();
     footShade=life.shadow(scene,.87,.59);applyQuality(true);
     loading(.95);life.update(0,t,player);posePlayer(0);follow(1,true);updateHUD();
@@ -344,17 +345,18 @@ window.C72Game = (() => {
     look.set(player.x-sy*ahead,cameraHeight+1.31,player.z-cy*ahead);
     camera.position.copy(eye);camera.lookAt(look);sky.position.copy(camera.position);
   }
-  function queue(){if(active&&!contextLost&&panel==="play"&&!document.hidden&&!loop)loop=requestAnimationFrame(tick);}
+  function queue(){if(active&&!contextLost&&(panel==="play"||panel==="mission")&&!document.hidden&&!loop)loop=requestAnimationFrame(tick);}
   let streamTime=0,nextHUD=0;
   function tick(now) {
-    loop=0;if(!active||contextLost||panel!=="play"||document.hidden)return;
+    loop=0;if(!active||contextLost||(panel!=="play"&&panel!=="mission")||document.hidden)return;
     const elapsed=previous?(now-previous)/1000:1/60;previous=now;
     // Substeps bound the collision displacement, even when a slow frame stalls.
     const dt=Math.min(Math.max(.001,elapsed),.085),steps=Math.ceil(dt/(1/60));
     frame++;t+=dt;
-    for(let i=0;i<steps;i++)move(dt/steps);
-    life.update(dt,t,player);world.terrain.update(dt);posePlayer(dt);follow(dt);
-    missions?.update(t);
+    if(panel==="play")for(let i=0;i<steps;i++)move(dt/steps);
+    life.update(dt,t,player);world.terrain.update(dt);
+    if(panel==="play"){posePlayer(dt);follow(dt);missions?.update(t);}
+    else {missions?.frame(dt,t);sky.position.copy(camera.position);if(frame%8===0)renderer.shadowMap.needsUpdate=true;}
     C72Ambience.update(player,controls.yaw,life,world.branches);
     if(t>=streamTime){world.loadNearby(player.x,player.z,1);streamTime=t+.10;}
     renderer.render(scene,camera);

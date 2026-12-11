@@ -2,7 +2,7 @@
 // Drawing requires a separate browser check; this harness verifies scene behaviour.
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const base=path.resolve(__dirname,"../dist/city");
-global.window=global;global.THREE=require(path.join(base,"vendor/three.min.js"));
+global.window=global;global.location={hash:'city'};global.THREE=require(path.join(base,"vendor/three.min.js"));
 global.innerWidth=1100;global.innerHeight=720;global.devicePixelRatio=1;
 global.matchMedia=()=>({matches:false});
 const noop=()=>{},events={},windowEvents={},frames=new Map(),nodes=new Map();
@@ -50,7 +50,7 @@ THREE.WebGLRenderer=class {
   setSize(){} setPixelRatio(){}
   render(scene,camera){lastScene=scene;lastCamera=camera;}
 };
-for(const name of ["textures/atlas-data","atlases","batch","people/anatomy","people/motion-data","gait","death-motion","death-audio","people","district","vehicles","streets","terrain","street-art","life","ambience","camera-rig",...(missionMode?['missions-data','choices','dialogue-copy','campaign','journey','missions']:[]),"play"])
+for(const name of ["textures/atlas-data","atlases","batch","people/anatomy","people/motion-data","gait","death-motion","death-audio","people","district","vehicles","streets","terrain","street-art","life","ambience","camera-rig",...(missionMode?['missions-data','choices','dialogue-copy','campaign','journey','street-conversation','reaction-english','chats','missions']:[]),"play"])
   vm.runInThisContext(fs.readFileSync(path.join(base,name+".js"),"utf8"),{filename:name});
 if(missionMode){const create=C72Missions.create;C72Missions.create=api=>{missionAPI=api;return missionController=create(api);};}
 let world,life;
@@ -268,6 +268,16 @@ function key(code,down=true){for(const f of events[down?"keydown":"keyup"]||[])f
       let opened=false;
       for(let i=0;i<16&&!opened;i++){const a=i*Math.PI/8,x=p.x+Math.sin(a)*1.2,z=p.z+Math.cos(a)*1.2;if(C72Life.blocked(world,x,z,.3))continue;Object.assign(missionAPI.player,{x,z,y:C72Streets.groundAt(x,z)});m.update(clock++);opened=m.open();}
       assert(opened,'NPC must have a clear talking approach');assert.equal(node('mission-overlay').hidden,false);
+      assert.equal(node('dialog-story').textContent,C72Chats[m.campaign.snapshot().level].greeting[0]);
+      node('mission-options').children[0].dispatch('click');node('mission-options').children[0].dispatch('click');node('mission-options').children[0].dispatch('click');
+      const stopped={x:missionAPI.player.x,z:missionAPI.player.z},trafficBefore=life.drivers.map(d=>d.distance);
+      key('KeyW');advance(.6);key('KeyW',false);
+      assert.equal(missionAPI.player.x,stopped.x);assert.equal(missionAPI.player.z,stopped.z);
+      assert(life.drivers.some((d,i)=>d.distance>trafficBefore[i]),'Street froze during dialogue');
+      assert(lastCamera.position.toArray().every(Number.isFinite));
+      const cam=lastCamera.position;assert(!world.near(cam.x,cam.z).some(b=>b.top>cam.y&&b.bottom<cam.y&&cam.x>b.x0&&cam.x<b.x1&&cam.z>b.z0&&cam.z<b.z1),'Conversation camera inside a wall');
+      assert.equal(node('dialog-story').textContent,C72Cases[m.campaign.snapshot().level].story[0]);
+      assert.equal(node('subtitle-bn').textContent,C72Cases[m.campaign.snapshot().level].story[1]);
     }
     function choose(safe){assert(node('mission-options').children.every(b=>!b.disabled),'Answers must be available without evidence checks');const index=C72Cases[m.campaign.snapshot().level].options.findIndex(o=>o.safe===safe),visible=m.campaign.order().indexOf(index);node('mission-options').children[visible].dispatch('click');}
     for(let level=0;level<10;level++){
@@ -278,8 +288,9 @@ function key(code,down=true){for(const f of events[down?"keydown":"keyup"]||[])f
       }
       approach();choose(true);assert.equal(m.campaign.snapshot().level,level+1);node('mission-continue').dispatch('click');
     }
+    assert.equal(location.hash,'menu','Victory home button failed');assert.equal(node('mission-continue').textContent,'হোমে ফিরে যাও');assert.equal(node('mission-menu').textContent,'আবার অভিযান শুরু');
     assert.equal(m.campaign.snapshot().phase,'complete');assert.equal(m.point(),null);assert.equal(life.people.filter(p=>p.missionTarget).length,0);assert(seen.size>=10);
-    m.resume();node('mission-menu').dispatch('click');assert.equal(m.campaign.snapshot().level,0);assert.equal(m.campaign.snapshot().health,100);assert(m.point());assert.equal(node('journey-overlay').hidden,false);node('journey-close').dispatch('click');
+    m.resume();assert.equal(document.activeElement,node('dialog-title'),'Victory should focus a visible heading');node('mission-menu').dispatch('click');assert.equal(m.campaign.snapshot().level,0);assert.equal(m.campaign.snapshot().health,100);assert(m.point());assert.equal(node('journey-overlay').hidden,false);node('journey-close').dispatch('click');
     m.campaign.briefing();m.campaign.inspect([0,1]);m.campaign.answer(1);m.campaign.acknowledge();m.prepare();
     assert.equal(C72Game.progress().level,1);C72Game.newRun();assert.equal(C72Game.progress().level,0);assert.equal(C72Game.progress().records.length,0);
     m.campaign.briefing();node('city-screen').dispatch('webglcontextlost');assert.equal(node('city-loading').hidden,false);assert.equal(frames.size,0);

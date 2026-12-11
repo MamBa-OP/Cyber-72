@@ -1,49 +1,74 @@
-/* Story first. One speaker, three replies, no inspection dashboard. */
-#mission-overlay:not([data-kind=attacked]){padding:24px;background:linear-gradient(120deg,#10261fc4,#101b1bb0);backdrop-filter:blur(5px)}
-#mission-overlay:not([data-kind=attacked]) .mission-dialog{width:min(940px,100%);max-height:calc(100dvh - 48px);border-radius:26px;border:1px solid #b3c2a6;border-top:3px solid #ffc074;box-shadow:0 12px 0 #0b231d66,0 28px 100px #071b1799;background:#f7f1e3;overflow:auto}
-.mission-dialog-head{padding:10px 20px;min-height:58px;gap:10px;background:#203c32;border-color:#4e6756}
-#dialog-kicker{font:700 11px var(--sans);letter-spacing:.06em;color:#d5e4cb}
-.dialog-health{margin-left:auto;border:0;background:#325346;border-radius:20px;padding:7px 12px}
-#mission-close{width:36px;height:36px;border-radius:50%;background:#ffffff0b;border-color:#a4b89b66}
-.mission-columns{grid-template-columns:232px minmax(0,1fr)}
-.mission-story{justify-content:center;padding:24px 20px;background:radial-gradient(ellipse at 50% 35%,#77927555,transparent 70%),linear-gradient(160deg,#2b5342,#18392e)}
-.speaker-portrait{height:300px;border:0;background:radial-gradient(ellipse at 50% 42%,#b5cc8cbb,#7f9e6c55 55%,transparent 75%);border-radius:100px 100px 30px 30px;box-shadow:none;overflow:hidden}
-.portrait-orbit{top:55px;width:180px;height:180px;border-color:#deebc64d;box-shadow:0 0 0 20px #deebc60a,0 0 0 40px #deebc606}
-.npc-byline{margin-top:12px;gap:0}.npc-byline span{font-size:29px;letter-spacing:-.02em;color:#fff0ce}
-.speaker-wave{left:50%;transform:translateX(-50%);bottom:8px;border:0;border-radius:20px;background:#173b2de0;opacity:0;transition:opacity .2s}.is-speaking .speaker-wave{opacity:1}
-.conversation-main{padding:26px 28px 20px;display:flex;flex-direction:column;justify-content:center}
-.conversation-copy{border:0;padding:0}
-#dialog-title{font-size:19px;line-height:1.25;margin:0 0 16px;color:#526552;letter-spacing:-.02em;font-weight:700}
+/* In-world dialogue: the city is the stage; subtitles sit at its lower edge. */
+#mission-overlay.city-veil{padding:0;background:linear-gradient(180deg,#0c171c69,transparent 24%,transparent 46%,#0c171c65);backdrop-filter:none;align-items:stretch;justify-content:stretch}
+#mission-overlay .street-conversation{position:relative;width:100%;max-width:none;height:100%;max-height:100dvh;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;animation:street-arrive .35s ease both;color:#fff9e9}
+#mission-overlay .mission-dialog-head{display:flex;align-items:center;gap:12px;padding:20px max(24px,env(safe-area-inset-right));background:none;border:0;min-height:76px;flex-shrink:0}
+.speaker-label{display:flex;align-items:center;gap:10px;padding:10px 15px;background:#122c28d9;border:1px solid #dceace3b;border-radius:30px;box-shadow:0 4px 20px #0002}
+#mission-overlay #npc-name{font:700 17px var(--sans);color:#fff3d2}.speaker-dot{width:8px;height:8px;border-radius:50%;background:#f0bb65;box-shadow:0 0 0 4px #f0bb6520}.is-speaking .speaker-dot{animation:speaker-pulse 1s ease-in-out infinite}
+#mission-overlay #dialog-kicker{font:600 10px var(--sans);color:#ccdccf;letter-spacing:.03em}
+#mission-overlay .dialog-health{margin-left:auto;background:#122c28d9;border:1px solid #dceace3b;border-radius:30px;font:600 12px var(--sans);padding:10px 14px;color:#e0edcc}
+#mission-overlay #mission-close{width:42px;height:42px;min-height:42px;border:1px solid #dceace55;border-radius:50%;background:#142b29dc;color:#fff4d8;font-size:25px;padding:0}
+.conversation-dock{width:min(1000px,calc(100% - 48px));margin:0 auto max(20px,env(safe-area-inset-bottom));padding:18px 24px 16px;background:#142926f2;border:1px solid #cad7c949;border-radius:20px;box-shadow:0 12px 50px #0005;max-height:calc(100dvh - 120px);overflow:auto;overscroll-behavior:contain;scrollbar-color:#829a85 #172d29}
+#mission-overlay #dialog-title{font:650 11px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:#f5c27b;margin:0 0 8px}
 #dialog-title:focus,#answer-title:focus{outline:none}
-#dialog-story{position:relative;background:#e5ecda;border:1px solid #b4c4a2;border-radius:4px 20px 20px 20px;padding:18px 20px;color:#243d2e;font-size:17px;line-height:1.65;box-shadow:0 4px 0 #b5c4a02b}
-.mission-decision{padding:0;background:none}
-.voice-controls{display:flex;align-items:center;gap:10px;margin:12px 0 18px;padding:0;border:0;flex-wrap:wrap}
-.voice-controls button{min-height:36px;margin:0;padding:7px 12px;background:#315741;color:#f6f7e5;border:1px solid #6a8958;border-radius:20px;font:650 12px var(--sans)}
-#voice-status{width:auto;flex:1;font-size:11px;color:#536c50;margin:0}
-#mission-options{gap:10px;margin-top:0}
-.mission-option{min-height:60px;padding:12px 38px 12px 12px;border:1px solid #b6c3ab;border-radius:14px;background:#fffdf5;box-shadow:0 4px 0 #d2d8c3;gap:12px;font-size:14px;line-height:1.5;color:#284130;transition:transform .16s,background .16s,box-shadow .16s;animation:reply-arrive .32s backwards}
-.mission-option b,.mission-option:nth-child(2) b,.mission-option:nth-child(3) b{height:32px;flex-basis:32px;width:32px;border:0;border-radius:10px;background:#e2ebd6;color:#41613c;font:800 14px var(--sans)}
-.mission-option::after{content:'→';color:#688757;font-size:21px}
-.mission-option:hover,.mission-option:focus-visible{background:#fff0cf;border-color:#cf9246;transform:translateX(4px);box-shadow:0 4px 0 #d7b785}
-.mission-option:hover b,.mission-option:focus-visible b{background:#ffba69;color:#49321d}.mission-option:hover::after{transform:translateX(3px)}
-.mission-option:active{transform:translate(4px,3px);box-shadow:0 1px 0 #d7b785}
-#mission-keyboard{font:500 10px var(--sans);margin:13px 0 0;color:#65745c}
-#answer-view{animation:reply-arrive .3s ease-out}#answer-view .answer-symbol{width:42px;height:42px;font-size:24px;margin:0 12px 12px 0;border-radius:14px}
-#answer-title{font-size:23px;line-height:1.25;margin:8px 0 12px;color:#254c34}
-#answer-cost{margin-top:10px;font-size:13px}#npc-response{font-size:16px;line-height:1.65;border-radius:4px 16px 16px 16px;background:#e5ecda;border:1px solid #bbc9ab;padding:14px 16px;margin:14px 0;color:#284232}
-.mission-lesson{background:transparent;border:0;border-top:1px solid #c7cfb8;padding:14px 0 0;border-radius:0}.mission-lesson strong{font-size:10px;color:#59734c}.mission-lesson p{font-size:13px;line-height:1.6;margin-top:5px}
-#answer-followup{font-size:12px;line-height:1.5}.mission-primary{border-radius:12px;margin-top:17px}.mission-secondary{border-radius:12px}
-html[lang=bn] #dialog-story{font-size:18px;line-height:1.7}html[lang=bn] .mission-option{font-size:16px;line-height:1.6}
-@keyframes reply-arrive{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@media(max-width:650px){
- #mission-overlay:not([data-kind=attacked]){padding:12px}#mission-overlay:not([data-kind=attacked]) .mission-dialog{max-height:calc(100dvh - 24px);border-radius:20px}
- .mission-dialog-head{padding:8px 14px;min-height:52px}.mission-columns{grid-template-columns:1fr}
- .mission-story{display:flex;flex-direction:row;justify-content:flex-start;padding:9px 18px;gap:14px;min-height:88px}.speaker-portrait{width:64px;height:78px;flex-shrink:0;border-radius:26px 26px 12px 12px}.portrait-orbit{display:none}.npc-byline{margin:0;align-items:flex-start}.npc-byline span{font-size:23px}.speaker-wave{display:none}
- .conversation-main{padding:18px}.conversation-copy{padding:0}#dialog-title{font-size:17px;margin-bottom:12px}#dialog-story{font-size:15px;line-height:1.6;padding:14px 16px}.voice-controls{margin:10px 0 14px}.mission-option{min-height:56px;font-size:13px;padding:11px 32px 11px 10px;gap:9px}#mission-keyboard{display:none}html[lang=bn] #dialog-story{font-size:16px}html[lang=bn] .mission-option{font-size:15px}
-}
-@media(max-height:500px) and (min-width:651px){
- #mission-overlay:not([data-kind=attacked]){padding:8px}#mission-overlay:not([data-kind=attacked]) .mission-dialog{max-height:calc(100dvh - 16px)}
- .mission-dialog-head{min-height:44px;padding:6px 14px!important}.mission-columns{grid-template-columns:130px minmax(0,1fr)}.mission-story{padding:14px!important;justify-content:flex-start}.speaker-portrait{width:100px;height:150px!important}.npc-byline span{font-size:21px}.conversation-main{padding:10px 18px!important}#dialog-title{font-size:17px!important;margin-bottom:7px}#dialog-story{font-size:14px!important;line-height:1.5;padding:8px 12px}.voice-controls{margin:6px 0 8px}.mission-option{min-height:44px;padding-block:7px}#mission-options{gap:6px}#mission-keyboard{display:none}.portrait-orbit{display:none}
-}
-#mission-overlay[data-kind=attacked] .conversation-main{display:block}#mission-overlay[data-kind=attacked] .voice-controls{margin-top:0}
-@media(prefers-reduced-motion:reduce){.mission-option,#answer-view,.speaker-wave{animation:none;transition:none}}
+.subtitle-pair{display:grid;gap:5px;max-width:920px;margin:auto}
+#mission-overlay #subtitle-bn{font:500 19px/1.65 var(--sans);color:#fff8e8;margin:0}
+#mission-overlay #dialog-story{font:400 14px/1.6 var(--sans);color:#c8dbd0;margin:0;padding:0;border:0;background:none;box-shadow:none;border-radius:0}
+#mission-overlay .voice-controls{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:0;border:0;flex-wrap:wrap}
+#mission-overlay .voice-controls button{min-height:38px;padding:8px 14px;border:1px solid #9bbba866;border-radius:10px;background:#26473d;color:#e6eedc;font:650 12px var(--sans);margin:0}
+#mission-overlay #reply-now{margin-left:auto;background:#f4bd73;border-color:#ffd69e;color:#2e342a;min-width:110px}
+#mission-overlay #voice-status{flex:1;font:400 11px var(--sans);color:#a8c3b2;width:auto;margin:0}
+#mission-overlay #mission-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0 0}
+#mission-overlay .mission-option{display:flex;align-items:flex-start;gap:9px;position:relative;min-height:68px;width:100%;padding:12px;border:1px solid #c4d6bb77;border-radius:12px;background:#f4f3e5;color:#294437;text-align:left;box-shadow:none;font:600 13px/1.55 var(--sans);transition:background .16s,transform .16s;animation:street-arrive .25s both}
+#mission-overlay .mission-option::after{content:none}
+#mission-overlay .mission-option b{display:grid;place-items:center;flex:0 0 24px;width:24px;height:24px;border:0;border-radius:7px;background:#dce6d6;color:#31533e;font:750 12px var(--sans)}
+#mission-overlay .mission-option:hover{background:#ffe4ae;transform:translateY(-2px)}
+#mission-overlay button:focus-visible{outline:3px solid #ffc36b;outline-offset:3px}
+#mission-overlay #mission-keyboard{font:400 10px var(--sans);color:#b3c7b6;margin:9px 0 0;display:block}
+#mission-overlay #answer-view{margin-top:12px;padding-top:12px;border-top:1px solid #b5c9b733}
+.outcome-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#mission-overlay #answer-symbol{display:grid;place-items:center;width:28px;height:28px;flex:0 0 28px;margin:0;border:0;border-radius:8px;background:#aedab3;color:#1e432c;font:750 14px var(--sans);box-shadow:none}
+#mission-overlay.incorrect #answer-symbol{background:#f5c092;color:#583622;font-size:11px}
+#mission-overlay #answer-title{font:700 17px var(--sans);color:#eff4dc;margin:0}
+#mission-overlay #answer-cost{font:600 11px/1.6 var(--sans);color:#e6c994;margin:0 0 0 auto;max-width:600px}
+#mission-overlay #mission-lesson{font:400 13px/1.65 var(--sans);color:#c6d9c9;margin:9px 0 0}
+#mission-overlay #answer-followup{font:400 11px/1.6 var(--sans);color:#b9d0bf;margin:5px 0 0}
+.outcome-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:12px}
+#mission-overlay .mission-primary,#mission-overlay .mission-secondary{width:auto;min-height:40px;padding:10px 17px;margin:0;border:1px solid #f6ca88;border-radius:10px;background:#f4bd73;color:#2e342a;box-shadow:none;font:650 13px var(--sans)}
+#mission-overlay .mission-secondary{background:#29443a;border-color:#9bbba866;color:#e3efd8}
+#mission-overlay[data-kind=attacked]{background:#130f11bb}#mission-overlay[data-kind=attacked] .conversation-dock{border-color:#dc9b7966}
+#mission-overlay[data-kind=attacked] .subtitle-pair{display:none}
+@keyframes street-arrive{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes speaker-pulse{50%{box-shadow:0 0 0 7px #f0bb6510}}
+@media(max-width:650px){#mission-overlay .mission-dialog-head{padding:12px;min-height:64px;gap:7px}.speaker-label{padding:9px 11px;gap:8px}#mission-overlay #npc-name{font-size:15px}#mission-overlay #dialog-kicker{font-size:9px}#mission-overlay .dialog-health{font-size:10px;padding:10px}.conversation-dock{width:calc(100% - 20px);padding:13px 15px;margin-bottom:10px;border-radius:16px;max-height:65dvh}#mission-overlay #subtitle-bn{font-size:16px;line-height:1.65}#mission-overlay #dialog-story{font-size:12px}#mission-overlay #mission-options{grid-template-columns:1fr;gap:7px;margin-top:10px}#mission-overlay .mission-option{min-height:44px;padding:9px;font-size:12px}#mission-overlay #mission-keyboard{display:none}#mission-overlay #voice-status{font-size:10px}#mission-overlay .voice-controls{gap:8px}#mission-overlay .voice-controls button{font-size:11px;padding:7px 10px}#mission-overlay #answer-title{font-size:15px}#mission-overlay #mission-lesson{font-size:12px}}
+@media(max-height:500px) and (min-width:651px){#mission-overlay .mission-dialog-head{padding:8px 18px;min-height:55px}.conversation-dock{width:calc(100% - 36px);padding:10px 16px;margin-bottom:8px;max-height:63dvh}#mission-overlay #subtitle-bn{font-size:14px;line-height:1.5}#mission-overlay #dialog-story{font-size:11px}#mission-overlay #dialog-title{display:none}#mission-overlay #mission-options{margin-top:8px}#mission-overlay .mission-option{font-size:11px;padding:8px;min-height:44px}#mission-overlay #mission-keyboard{display:none}#mission-overlay .voice-controls{margin-top:7px}}
+@media(prefers-reduced-motion:reduce){#mission-overlay .street-conversation,#mission-overlay .mission-option,.is-speaking .speaker-dot{animation:none;transition:none}}
+/* Both languages stay visible during spoken answer feedback too. */
+#mission-overlay[data-kind] #dialog-story{display:block}
+@media(max-height:500px) and (min-width:651px){#mission-overlay .outcome-actions{position:sticky;bottom:-10px;background:#142926;padding:7px 0;margin-top:6px}#mission-overlay #answer-title{font-size:14px}#mission-overlay #mission-lesson{font-size:11px;line-height:1.5}#mission-overlay #answer-followup{font-size:10px}#mission-overlay .voice-controls button{min-height:30px;padding:5px 10px}}
+#mission-overlay #dialog-story[hidden],#mission-overlay #subtitle-bn[hidden]{display:none!important}
+/* Campaign finale: a celebratory award card above the living city. */
+.victory-emblem,.victory-confetti,#victory-congrats{display:none}
+#mission-overlay[data-kind=complete]{background:radial-gradient(ellipse at 50% 30%,#5a683b99,#092a27ed 75%);backdrop-filter:blur(6px)}
+#mission-overlay[data-kind=complete] .street-conversation{justify-content:center;align-items:center;overflow:auto;padding:24px}
+#mission-overlay[data-kind=complete] .mission-dialog-head,#mission-overlay[data-kind=complete] .subtitle-pair,#mission-overlay[data-kind=complete] .voice-controls,#mission-overlay[data-kind=complete] #answer-symbol,#mission-overlay[data-kind=complete] #answer-title{display:none}
+#mission-overlay[data-kind=complete] .conversation-dock{position:relative;z-index:1;width:min(680px,100%);max-height:calc(100dvh - 48px);margin:0;padding:38px 40px;background:linear-gradient(155deg,#fff9e9,#e8efdf);border:1px solid #ffdb90;border-radius:28px;box-shadow:0 28px 100px #021b1c80;text-align:center;color:#254c3c}
+#mission-overlay[data-kind=complete] .victory-emblem{display:grid;place-items:center;width:108px;height:116px;margin:0 auto 24px;background:linear-gradient(145deg,#ffe7a6,#e7aa47);clip-path:polygon(50% 0,96% 18%,90% 68%,50% 100%,10% 68%,4% 18%);filter:drop-shadow(0 7px 0 #906e35);animation:award-rise .8s ease both}
+.victory-emblem span{font-size:66px;color:#365e45;text-shadow:0 2px #ffffcc}
+#mission-overlay[data-kind=complete] #victory-congrats{display:block;font:600 13px/1.65 var(--sans);color:#62724e;margin:0 0 14px}
+#mission-overlay[data-kind=complete] #dialog-title{display:block;text-transform:none;letter-spacing:-.045em;font:800 clamp(29px,5vw,46px)/1.12 var(--sans);color:#284d3b;margin:0 auto 18px;max-width:500px}
+#mission-overlay[data-kind=complete] #answer-view{border:0;margin:0;padding:0;animation:none}
+#mission-overlay[data-kind=complete] .outcome-line{display:block}
+#mission-overlay[data-kind=complete] #answer-cost{font:400 15px/1.75 var(--sans);color:#55684c;margin:0 auto;max-width:470px}
+#mission-overlay[data-kind=complete] #mission-lesson{display:none}
+#mission-overlay[data-kind=complete] #answer-followup{display:inline-block;border:1px solid #b7c7a5;border-radius:20px;padding:9px 18px;color:#456139;font:650 12px/1.5 var(--sans);margin:20px 0 8px;background:#edf2df}
+#mission-overlay[data-kind=complete] .outcome-actions{position:static;display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0 0;background:none;padding:0}
+#mission-overlay[data-kind=complete] .mission-primary{background:#315c46;border-color:#315c46;color:#fff5da;min-height:50px}
+#mission-overlay[data-kind=complete] .mission-secondary{background:transparent;border-color:#8fa580;color:#31523d;min-height:50px}
+#mission-overlay[data-kind=complete] .victory-confetti{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.victory-confetti i{position:absolute;left:calc(var(--i)*2.8%);top:-30px;width:9px;height:17px;background:#f6cb77;opacity:0;animation:confetti-fall 5s calc(var(--i)*.07s) ease-in 1 both}
+.victory-confetti i:nth-child(3n){background:#68c5a3;width:7px;height:11px}.victory-confetti i:nth-child(3n+1){background:#ef9779;border-radius:50%}
+@keyframes confetti-fall{0%{opacity:0;transform:translateY(-20px) rotate(0)}10%{opacity:.9}85%{opacity:.8}100%{opacity:0;transform:translate(35px,105dvh) rotate(560deg)}}
+@keyframes award-rise{from{opacity:0;transform:translateY(16px) scale(.85)}to{opacity:1;transform:none}}
+@media(max-width:600px){#mission-overlay[data-kind=complete] .street-conversation{padding:12px}#mission-overlay[data-kind=complete] .conversation-dock{padding:28px 22px;max-height:calc(100dvh - 24px)}#mission-overlay[data-kind=complete] .outcome-actions{grid-template-columns:1fr}#mission-overlay[data-kind=complete] .victory-emblem{width:86px;height:94px;margin-bottom:18px}}
+@media(max-height:500px){#mission-overlay[data-kind=complete] .conversation-dock{padding:20px 28px}#mission-overlay[data-kind=complete] .victory-emblem{width:54px;height:58px;margin-bottom:10px}.victory-emblem span{font-size:36px}#mission-overlay[data-kind=complete] #dialog-title{font-size:28px;margin-bottom:10px}#mission-overlay[data-kind=complete] #victory-congrats{margin-bottom:6px}}
+@media(prefers-reduced-motion:reduce){#mission-overlay[data-kind=complete] .victory-confetti{display:none}#mission-overlay[data-kind=complete] .victory-emblem{animation:none}}

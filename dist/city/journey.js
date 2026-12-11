@@ -1,7 +1,7 @@
 /* Offline guidebook: help for every level, available before playing. */
 window.C72Journey={create(api){
   const host=document.createElement('div');host.id='journey-overlay';host.className='city-veil';host.hidden=true;
-  host.innerHTML='<section class="journey-card guidebook" role="dialog" aria-modal="true" aria-labelledby="journey-title"><header class="guide-header"><div class="journey-kicker" id="guide-kicker"></div><h2 id="journey-title" tabindex="-1"></h2><p id="journey-description"></p></header><div id="journey-content"></div><footer class="journey-footer"><span id="guide-reminder"></span><button type="button" id="journey-close" class="mission-primary"></button></footer></section>';
+  host.innerHTML='<section class="journey-card guidebook" role="dialog" aria-modal="true" aria-labelledby="journey-title"><header class="guide-header"><h2 id="journey-title" tabindex="-1"></h2></header><div id="journey-content"></div><footer class="journey-footer"><button type="button" id="journey-close" class="mission-primary"></button></footer></section>';
   document.getElementById('city-view').append(host);
   const el=id=>document.getElementById(id);let mode='',lang=api.prefs.language==='bn'?1:0;
   const text=(en,bn)=>lang?bn:en,num=n=>lang?String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]):String(n);
@@ -20,27 +20,16 @@ window.C72Journey={create(api){
   function paragraph(parent,label,value){const p=document.createElement('p'),strong=document.createElement('strong');strong.textContent=label+' ';p.append(strong,document.createTextNode(value));parent.append(p);}
   function render(){
     const state=api.campaign.snapshot(),intro=mode==='briefing';
-    el('guide-kicker').textContent=text('CYBER 72 / FIELD GUIDE','সাইবার ৭২ / সহায়িকা');
-    el('journey-title').textContent=text('Your Dhaka guidebook','ঢাকার পথে তোমার গাইডবুক');
-    el('journey-description').textContent=intro?text('Before you step outside: learn the controls and get a hint for every level.','রাস্তায় নামার আগে নিয়ন্ত্রণ শিখে নাও, প্রতিটি লেভেলের জন্য সাহায্য দেখে নাও।'):text('Stuck on a case? Open any level below. All ten guides are available from the start.','কোনো কেসে আটকে গেছ? নিচে যেকোনো লেভেল খোলো। শুরু থেকেই দশটি গাইড পড়তে পারবে।');
+    el('journey-title').textContent='Documentations';
     const content=el('journey-content');content.replaceChildren();
-    const steps=document.createElement('div');steps.className='guide-steps';
-    for(const [i,title,body] of [
-      [1,text('Find','খুঁজে নাও'),text('Follow the amber NPC marker. Walk with WASD / arrows or the touch pad.','সোনালি এনপিসি চিহ্ন অনুসরণ করো। WASD / তির বোতাম বা টাচ প্যাডে হাঁটো।')],
-      [2,text('Listen','কথা শোনো'),text('Get close and press E or Talk. Listen in Bangla; replay whenever you need.','কাছে গিয়ে E বা কথা বোতাম চাপো। বাংলায় শোনো, চাইলে আবার শোনো।')],
-      [3,text('Choose','বেছে নাও'),text('Tap a reply or press 1–3. A safe choice unlocks the next level.','উত্তরে ট্যাপ করো বা ১–৩ চাপো। সঠিক পরামর্শে পরের লেভেল খুলবে।')]
-    ]){const card=document.createElement('article'),h=document.createElement('h3'),p=document.createElement('p');h.textContent=num(i)+' · '+title;p.textContent=body;card.append(h,p);steps.append(card);}content.append(steps);
-    const rules=document.createElement('p');rules.className='guide-rules';rules.textContent=text('Start with 100 Health. A wrong reply costs 40. At zero, restart from level 1. Pause → Restart game also starts a new run with full Health.','১০০ স্বাস্থ্য নিয়ে শুরু। ভুল উত্তরে ৪০ কমে। শূন্য হলে প্রথম লেভেল থেকে আবার শুরু। বিরতি → নতুন করে শুরু-তেও পূর্ণ স্বাস্থ্য নিয়ে নতুন অভিযান শুরু হবে।');content.append(rules);
-    const heading=document.createElement('h3');heading.className='guide-section-title';heading.textContent=text('10 levels. A little help for each.','১০টি লেভেল। প্রতিটির জন্য একটু সাহায্য।');content.append(heading);
     C72Cases.forEach((entry,i)=>{
-      const card=document.createElement('details'),summary=document.createElement('summary'),badge=document.createElement('span'),title=document.createElement('span'),marker=document.createElement('span'),body=document.createElement('div');
-      card.className='guide-level';card.dataset.level=String(i+1);card.open=i===Math.min(state.level,9);
-      badge.className='guide-number';badge.textContent=num(i+1);title.textContent=entry.title[lang];marker.className='guide-marker';marker.textContent=i===state.level?text('YOU ARE HERE','তুমি এখানে'):i<state.level?'✓':'+';
+      const card=document.createElement('article'),summary=document.createElement('h3'),badge=document.createElement('span'),title=document.createElement('span'),marker=document.createElement('span'),body=document.createElement('div');
+      card.className='guide-level';card.dataset.level=String(i+1);card.dataset.current=String(i===state.level);
+      badge.className='guide-number';badge.textContent=num(i+1);title.textContent=entry.title[lang];marker.className='guide-marker';marker.textContent=i===state.level?text('Current','বর্তমান'):i<state.level?'✓':'';
       summary.append(badge,title,marker);body.className='guide-level-body';
-      paragraph(body,text('Your task:','তোমার কাজ:'),guides[i][0][lang]);paragraph(body,text('Watch for:','খেয়াল করো:'),guides[i][1][lang]);paragraph(body,text('Helpful habit:','মনে রাখো:'),entry.lesson[lang]);card.append(summary,body);content.append(card);
+      const description=document.createElement('p');description.textContent=guides[i][0][lang];body.append(description);paragraph(body,text('Hint:','সাহায্য:'),entry.lesson[lang]);card.append(summary,body);content.append(card);
     });
-    el('guide-reminder').textContent=text('Open again from Pause → Guidebook.','আবার পড়তে বিরতি → গাইডবুক খোলো।');
-    el('journey-close').textContent=intro?text('Ready. Let’s play →','চলো, শুরু করি →'):text('Back to the game →','খেলায় ফিরে যাও →');
+    el('journey-close').textContent=intro?text('Continue →','এগিয়ে যাও →'):text('Back to game →','খেলায় ফিরে যাও →');
     content.scrollTop=0;
   }
   function close(){if(mode==='briefing')api.campaign.briefing();mode='';host.hidden=true;api.panel('play');}

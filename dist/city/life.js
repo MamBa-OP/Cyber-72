@@ -439,7 +439,7 @@ window.C72Life = (() => {
         if(p.busStop&&p.seed%3===0)action=busArriving?"hail":"idle";
         if(action==="argue"&&!engaged)action="talk";
         else if(!p.route&&!engaged&&["work","phone","photo","sweep","pay"].includes(action))action="idle";
-        if(p.missionTarget){action="talk";p.pace=0;}
+        if(p.missionTarget){action=p.missionSpeaking?"talk":"idle";p.pace=0;}
         p.currentAction=action;
         if(!visible)continue;
         const root=p.kit.root;

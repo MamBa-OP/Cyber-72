@@ -10,8 +10,8 @@ window.C72Missions=(()=>{
     attack:['You died','তুমি মারা গেছ'],simulation:['IN-GAME SIMULATION','গেমের অনুশীলন'],
     attackHelp:['Your health reached zero. Your run is over. Restart the game from level 1 with 100 health.','স্বাস্থ্য শূন্য হয়েছে। এই অভিযান শেষ। ১০০ স্বাস্থ্য নিয়ে প্রথম লেভেল থেকে পুরো গেম আবার শুরু করো।'],
     retry:['Restart from level 1','প্রথম লেভেল থেকে শুরু করো'],menu:['Main menu','মূল মেনু'],
-    win:['Dhaka’s cyber protector','ঢাকার সাইবার রক্ষক'],winHelp:['Ten scams spotted. Ten neighbours helped. Take these habits into everyday life.','দশটি প্রতারণা চিনেছ। দশজনকে সাহায্য করেছ। এই সতর্কতাগুলো বাস্তব জীবনেও কাজে লাগাও।'],
-    explore:['Keep exploring','ঘুরে বেড়াও'],replay:['Play all 10 again','সব ১০টি আবার খেলো'],complete:['ALL 10 LEVELS COMPLETE','সব ১০টি লেভেল শেষ'],
+    win:['Cyber Man of the Day','আজকের সাইবার হিরো'],winHelp:['Ten scams spotted. Ten neighbours helped. Take these habits into everyday life.','দশটি প্রতারণা চিনেছ। দশজনকে সাহায্য করেছ। এই সতর্কতাগুলো বাস্তব জীবনেও কাজে লাগাও।'],
+    explore:['Back to home','হোমে ফিরে যাও'],replay:['Restart walk','আবার অভিযান শুরু'],complete:['ALL 10 LEVELS COMPLETE','সব ১০টি লেভেল শেষ'],
     saved:['Progress saved on this device','এই ডিভাইসে অগ্রগতি রাখা আছে'],session:['Progress lasts for this visit','অগ্রগতি শুধু এই ভিজিটে থাকবে'],
     tip:['THE TAKEAWAY','মনে রাখো'],keyboard:['1–3 choose · Esc return','১–৩ বেছে নাও · Esc ফিরে যাও'],
     learned:['Scams spotted','চেনা প্রতারণা'],mistakes:['Risky choices','ঝুঁকিপূর্ণ সিদ্ধান্ত'],guided:['Follow the map marker','মানচিত্রের চিহ্ন অনুসরণ করো']
@@ -23,7 +23,9 @@ window.C72Missions=(()=>{
     const campaign=C72Campaign.create(storage),marker=new T.Group(),direction=new T.Vector3();
     const speech=window.C72Speech?.create();speech?.preferences?.(api.prefs);
     const journey=window.C72Journey?.create({campaign,panel:api.panel,prefs:api.prefs});
-    let openedAt=0,portraitStop=()=>{};
+    let victoryPlayed=false,currentPrefs=api.prefs;
+    let openedAt=0,replies=false,intro=false,chatReply=-1;const asked=new Set();
+    const conversation=window.C72StreetConversation?.create(api);
     let lang=api.prefs.language==='bn'?1:0,target=null,kind='',choices=[],lastHUD=-Infinity,near=false,distance=0;
     const tr=key=>text[key][lang],num=n=>lang?String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]):String(n),local=a=>a[lang];
     const hud=document.createElement('aside');hud.className='mission-hud';hud.setAttribute('aria-label','Current mission');
@@ -35,21 +37,26 @@ window.C72Missions=(()=>{
     health.innerHTML='<svg class="health-shield" viewBox="0 0 24 28" aria-hidden="true"><path d="m12 2 9 4v8c0 6-9 12-9 12S3 20 3 14V6z"/><path d="M12 9v10M7 14h10"/></svg><div class="health-readout"><div class="mission-topline"><span class="mission-life-label" id="mission-life-label"></span><strong id="mission-health"></strong></div><progress id="mission-life" value="100" max="100"></progress></div>';el('city-hud').append(health);
     const talk=document.createElement('button');talk.id='npc-talk';talk.type='button';talk.hidden=true;talk.innerHTML='<kbd aria-hidden="true">E</kbd><span></span><b aria-hidden="true">↗</b>';el('city-hud').append(talk);
     const overlay=document.createElement('div');overlay.id='mission-overlay';overlay.className='city-veil';overlay.hidden=true;
-    overlay.innerHTML=`<section class="mission-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-story" tabindex="-1">
-      <header class="mission-dialog-head"><span id="dialog-kicker"></span><span class="dialog-health" id="dialog-health"></span><button id="mission-close" type="button">×</button></header>
-      <div class="mission-columns"><aside class="mission-story"><div class="speaker-portrait" id="speaker-portrait"><div class="portrait-orbit" aria-hidden="true"></div><canvas id="npc-portrait" width="384" height="480" aria-hidden="true"></canvas><span id="npc-initial" aria-hidden="true"></span><span class="speaker-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div><div class="npc-byline"><span id="npc-name"></span></div></aside>
-      <div class="conversation-main"><section class="conversation-copy"><h2 id="dialog-title"></h2><blockquote id="dialog-story"></blockquote></section><section class="mission-decision"><div class="voice-controls"><button id="voice-replay" type="button">বাংলায় শুনুন</button><span id="voice-status" role="status"></span></div><div id="question-view"><div id="mission-options"></div><small id="mission-keyboard"></small></div><div id="answer-view" hidden aria-live="polite"><div class="answer-symbol" id="answer-symbol" aria-hidden="true"></div><h3 id="answer-title" tabindex="-1"></h3><p id="answer-cost"></p><blockquote id="npc-response" lang="bn"></blockquote><div class="mission-lesson"><strong id="lesson-label"></strong><p id="mission-lesson"></p></div><p id="answer-followup"></p><button id="mission-continue" type="button" class="mission-primary"></button><button id="mission-menu" type="button" class="mission-secondary"></button></div></section></div></div></section>`;
+    overlay.innerHTML=`<section class="mission-dialog street-conversation" role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-story" tabindex="-1">
+      <header class="mission-dialog-head"><div class="speaker-label"><span class="speaker-dot" aria-hidden="true"></span><strong id="npc-name"></strong><span id="dialog-kicker"></span></div><span class="dialog-health" id="dialog-health"></span><button id="mission-close" type="button">×</button></header>
+      <div class="victory-confetti" aria-hidden="true"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i><i style="--i:8"></i><i style="--i:9"></i><i style="--i:10"></i><i style="--i:11"></i><i style="--i:12"></i><i style="--i:13"></i><i style="--i:14"></i><i style="--i:15"></i><i style="--i:16"></i><i style="--i:17"></i><i style="--i:18"></i><i style="--i:19"></i><i style="--i:20"></i><i style="--i:21"></i><i style="--i:22"></i><i style="--i:23"></i><i style="--i:24"></i><i style="--i:25"></i><i style="--i:26"></i><i style="--i:27"></i><i style="--i:28"></i><i style="--i:29"></i><i style="--i:30"></i><i style="--i:31"></i><i style="--i:32"></i><i style="--i:33"></i><i style="--i:34"></i><i style="--i:35"></i></div><div class="conversation-dock"><div class="victory-emblem" aria-hidden="true"><span>★</span></div><p id="victory-congrats"></p><h2 id="dialog-title" tabindex="-1"></h2><div class="subtitle-pair" aria-live="polite" aria-atomic="true"><p id="subtitle-bn" lang="bn"></p><p id="dialog-story" lang="en"></p></div>
+      <div class="voice-controls"><button id="voice-replay" type="button"></button><span id="voice-status" role="status"></span><button id="reply-now" type="button"></button></div>
+      <div id="question-view"><div id="mission-options"></div><small id="mission-keyboard"></small></div>
+      <div id="answer-view" hidden><div class="outcome-line"><span id="answer-symbol" aria-hidden="true"></span><h3 id="answer-title" tabindex="-1"></h3><span id="answer-cost"></span></div><p id="mission-lesson"></p><p id="answer-followup"></p><div class="outcome-actions"><button id="mission-continue" type="button" class="mission-primary"></button><button id="mission-menu" type="button" class="mission-secondary"></button></div></div></div></section>`;
     el('city-view').append(overlay);
     const pauseNote=document.createElement('p');pauseNote.id='campaign-summary';el('pause-location').after(pauseNote);
     const mapNote=el('mission-map-note');
-    function voiceStatus(state){el('voice-status').textContent=state==='playing'?(lang?'কথা বলছে…':'Speaking in Bangla…'):state==='error'?(lang?'শুনতে আবার চাপো':'Tap to retry voice'):state==='off'?(lang?'সেটিংসে কণ্ঠ বন্ধ আছে':'Dialogue is muted in Settings'):'';el('voice-replay').textContent=state==='playing'?(lang?'কথা থামাও':'Stop voice'):(lang?'আবার শুনুন':'Listen in Bangla');overlay.classList.toggle('is-speaking',state==='playing');}
+    function victorySound(){if(kind==='complete'&&!victoryPlayed){victoryPlayed=true;window.C72VictoryAudio?.play(currentPrefs);}}
+    function voiceStatus(state){if(['ended','off','error'].includes(state))victorySound();if(kind==='dialogue'&&['ended','error','off'].includes(state))showReplies();el('voice-status').textContent=state==='playing'?(lang?'কথা বলছে…':'Speaking in Bangla…'):state==='error'?(lang?'শুনতে আবার চাপো':'Tap to retry voice'):state==='off'?(lang?'সেটিংসে কণ্ঠ বন্ধ আছে':'Dialogue is muted in Settings'):'';el('voice-replay').textContent=state==='playing'?(lang?'কথা থামাও':'Stop voice'):(lang?'আবার শুনুন':'Listen in Bangla');overlay.classList.toggle('is-speaking',state==='playing');}
     function speak(){
       const state=campaign.snapshot(),speaker=target||api.life.people.find(p=>p.seed===state.previousSeed);
       const female=speaker&&[1,4,7,8,12,15,17].includes(speaker.seed%27);
-      const clip=kind==='dialogue'?state.level:state.result?state.result.level+'-'+state.result.choice:null;
-      if(clip!==null)speech?.play(clip,female?'f':'m',voiceStatus);
+      const clip=intro?'chat-'+state.level+'-'+(chatReply+1):kind==='dialogue'?state.level:state.result?state.result.level+'-'+state.result.choice:null;
+      if(clip!==null&&speech)speech.play(clip,female?'f':'m',voiceStatus);else if(kind==='dialogue')showReplies();else victorySound();
     }
-    el('voice-replay').addEventListener('click',()=>{if(speech?.playing())speech.stop();else speak();});
+    function showReplies(){if(kind!=='dialogue'||intro)return;replies=true;el('question-view').hidden=false;el('reply-now').hidden=true;}
+    el('reply-now').addEventListener('click',()=>{speech?.stop();showReplies();el('mission-options').children[0]?.focus();});
+    el('voice-replay').addEventListener('click',()=>{if(speech?.playing()){speech.stop();showReplies();}else speak();});
 
     for(let i=0;i<10;i++){const dot=document.createElement('span');dot.setAttribute('aria-hidden','true');el('mission-steps').append(dot);}
     const gold=new T.MeshBasicMaterial({color:0xffdf83}),ring=new T.Mesh(new T.TorusGeometry(.46,.024,8,36),gold);
@@ -99,22 +106,33 @@ window.C72Missions=(()=>{
       talk.querySelector('span').textContent=tr('talk')+' · '+name();talk.setAttribute('aria-label',tr('talk')+' · '+name());
     }
     function show(which){
-      speech?.stop();portraitStop();kind=which;openedAt=performance.now();render();api.panel('mission');
+      window.C72VictoryAudio?.stop();victoryPlayed=false;
+      if(which==='dialogue')intro=!!window.C72Chats;
+      else intro=false;
+      speech?.stop();kind=which;replies=false;openedAt=performance.now();render();
       const speaker=target||api.life.people.find(p=>p.seed===campaign.snapshot().previousSeed);
-      if(api.livePortrait&&which!=='attacked'){portraitStop=api.livePortrait(speaker,el('npc-portrait'),()=>speech?.energy?.()||0);el('speaker-portrait').classList.toggle('has-portrait',true);}
-      else el('speaker-portrait').classList.toggle('has-portrait',!!api.portrait?.(speaker,el('npc-portrait')));
-      const focus=el(which==='dialogue'?'dialog-title':'answer-title');focus.tabIndex=-1;focus.focus();overlay.querySelector('.mission-dialog').scrollTop=0;el('mission-options').setAttribute('aria-label',lang?'তোমার উত্তর':'Your reply');speak();
+      if(which!=='attacked')conversation?.begin(speaker);else conversation?.end();
+      api.panel('mission');
+      const focus=el(which==='dialogue'||which==='complete'?'dialog-title':'answer-title');focus.tabIndex=-1;focus.focus();el('mission-options').setAttribute('aria-label',lang?'তোমার উত্তর':'Your reply');speak();
     }
     function render(){
       const s=campaign.snapshot(),isQuestion=kind==='dialogue',isDead=kind==='attacked',isWin=kind==='complete';
       const index=isQuestion?s.level:s.result?.level??Math.min(9,s.level),entry=C72Cases[index],correct=!!s.result?.correct;
+      overlay.querySelector('.mission-dialog').setAttribute('aria-describedby',isWin?'victory-congrats':lang?'subtitle-bn':'dialog-story');
       overlay.dataset.kind=kind;overlay.classList.toggle('correct',correct);overlay.classList.toggle('incorrect',!correct&&!isQuestion);
       el('dialog-kicker').textContent=isWin?tr('complete'):tr('level')+' '+num(index+1)+' / '+num(10);
-      el('dialog-health').textContent=tr('life')+' '+num(s.health)+'%';el('mission-close').setAttribute('aria-label',tr('close'));el('mission-close').hidden=isDead;
-      const speaker=target||api.life.people.find(p=>p.seed===s.previousSeed);el('npc-name').textContent=name(speaker);el('npc-initial').textContent=name(speaker).slice(0,1);
-      el('dialog-title').textContent=isDead?tr('attack'):local(entry.title);el('dialog-story').textContent='“'+local(entry.story)+'”';
-      el('question-view').hidden=!isQuestion;el('answer-view').hidden=isQuestion;
+      el('dialog-health').textContent=tr('life')+' '+num(s.health)+'%';el('mission-close').setAttribute('aria-label',tr('close'));el('mission-close').hidden=isDead||isWin;
+      el('victory-congrats').textContent=lang?'অভিনন্দন! সব সাইবার চ্যালেঞ্জ জয় করেছ।':'Congratulations! You completed every cyber challenge.';
+      const speaker=target||api.life.people.find(p=>p.seed===s.previousSeed);el('npc-name').textContent=name(speaker);
+      el('dialog-title').textContent=isDead?tr('attack'):isWin?tr('win'):local(entry.title);
+      el('dialog-story').textContent=isQuestion?entry.story[0]:window.C72ReactionEnglish?.[index]?.[s.result?.choice]||'';
+      el('subtitle-bn').textContent=isQuestion?entry.story[1]:window.C72Reactions?.lines[index]?.[s.result?.choice]||'';
+      el('subtitle-bn').hidden=!lang;el('dialog-story').hidden=!!lang;
+      el('reply-now').textContent=lang?'উত্তর দাও →':'Reply →';el('reply-now').hidden=!isQuestion||replies;
+      el('question-view').hidden=!isQuestion||!replies;el('answer-view').hidden=isQuestion;
       voiceStatus(speech?.playing()?'playing':'idle');
+      el('voice-replay').hidden=false;
+      if(intro){renderChat();return;}
       if(isQuestion){
         el('mission-keyboard').textContent=tr('keyboard');
         choices=campaign.order();el('mission-options').replaceChildren(...choices.map((index,i)=>{
@@ -124,12 +142,23 @@ window.C72Missions=(()=>{
         el('answer-symbol').textContent=isWin?'★':isDead?'!':correct?'✓':'−40';
         el('answer-title').textContent=isWin?tr('win'):isDead?tr('attack'):correct?tr('success'):tr('wrong');
         el('answer-cost').textContent=isWin?tr('winHelp'):isDead?tr('attackHelp'):correct?tr('level')+' '+num(index+1)+' ✓':tr('life')+' −'+num(40)+' · '+num(s.health)+'%';
-        const response=window.C72Reactions?.lines[index]?.[s.result?.choice]||'';el('npc-response').textContent=response?'“'+response+'”':'';el('npc-response').hidden=!response;
-        el('lesson-label').textContent=tr('tip');el('mission-lesson').textContent=local(entry.lesson);
-        el('answer-followup').textContent=isWin?tr('mistakes')+': '+num(s.mistakes):!correct&&!isDead?tr('again'):'';
+        el('mission-lesson').textContent=isDead||isWin?'':local(entry.lesson);
+        el('answer-followup').textContent=isWin?tr('learned')+' '+num(10)+' / '+num(10)+' · '+tr('life')+' '+num(s.health)+'%':!correct&&!isDead?tr('again'):'';
         el('mission-continue').textContent=isWin?tr('explore'):isDead?tr('retry'):correct?tr('next'):tr('another');
         el('mission-menu').textContent=isWin?tr('replay'):tr('menu');el('mission-menu').hidden=!isDead&&!isWin;
       }
+    }
+    function renderChat(){
+      const chat=C72Chats[campaign.snapshot().level];
+      const line=chatReply<0?chat.greeting:chat.questions[chatReply][1];
+      el('dialog-story').textContent=line[0];el('subtitle-bn').textContent=line[1];
+      el('question-view').hidden=false;el('answer-view').hidden=true;el('reply-now').hidden=true;
+      el('mission-keyboard').textContent=lang?'কথা চালিয়ে যাও · Esc ফিরে যাও':'Keep the conversation going · Esc return';
+      const buttons=[];
+      function option(label,action){const b=document.createElement('button');b.type='button';b.className='mission-option';const key=document.createElement('b'),value=document.createElement('span');key.textContent=num(buttons.length+1);value.textContent=local(label);b.append(key,value);b.addEventListener('click',action);buttons.push(b);}
+      chat.questions.forEach((q,i)=>{if(!asked.has(i))option(q[0],()=>{asked.add(i);chatReply=i;api.sound();renderChat();speak();el('dialog-title').focus();});});
+      if(asked.size)option(['Tell me what happened.','কী হয়েছে বলো।'],()=>{intro=false;chatReply=-1;show('dialogue');});
+      el('mission-options').replaceChildren(...buttons);
     }
     function update(time){
       if(!target){talk.hidden=true;marker.visible=false;return;}
@@ -140,22 +169,25 @@ window.C72Missions=(()=>{
       api.camera.getWorldDirection(direction);el('mission-direction').style.transform='rotate('+((Math.atan2(target.x-api.player.x,-(target.z-api.player.z))-Math.atan2(direction.x,-direction.z))*180/Math.PI)+'deg)';
       if(time-lastHUD>.15){lastHUD=time;refresh();}
     }
-    function open(){update(0);if(!near||kind||campaign.snapshot().phase!=='explore')return false;api.sound();show('dialogue');return true;}
-    function answer(index){if(kind!=='dialogue')return;const s=campaign.answer(index,(performance.now()-openedAt)/1000);if(!s)return;api.sound();near=false;talk.hidden=true;refresh();if(s.phase==='attacked'){portraitStop();speech?.stop();kind='dying';overlay.hidden=true;release();if(api.death)api.death(()=>show('attacked'));else show('attacked');}else show(s.phase==='complete'?'complete':'result');}
+    function open(){update(0);if(!near||kind||campaign.snapshot().phase!=='explore')return false;api.sound();intro=!!window.C72Chats;chatReply=-1;asked.clear();show('dialogue');return true;}
+    function answer(index){if(kind!=='dialogue'||intro)return;const s=campaign.answer(index,(performance.now()-openedAt)/1000);if(!s)return;api.sound();near=false;talk.hidden=true;refresh();if(s.phase==='attacked'){conversation?.end();speech?.stop();kind='dying';overlay.hidden=true;release();if(api.death)api.death(()=>show('attacked'));else show('attacked');}else show(s.phase==='complete'?'complete':'result');}
+    function home(){window.C72VictoryAudio?.stop();conversation?.end();speech?.stop();release();kind='';overlay.hidden=true;location.hash='menu';}
     function close(){
-      if(kind==='attacked'||kind==='dying')return;portraitStop();speech?.stop();
+      if(kind==='complete'){home();return;}
+      if(kind==='attacked'||kind==='dying')return;conversation?.end();speech?.stop();
       if(kind==='result'){campaign.acknowledge();assign();}
       if(kind==='complete')release();kind='';overlay.hidden=true;refresh();api.panel('play');
     }
     talk.addEventListener('click',open);el('mission-close').addEventListener('click',close);
-    el('mission-continue').addEventListener('click',()=>{portraitStop();speech?.stop();api.sound();if(kind==='attacked'){campaign.retry();release();kind='';api.restart();}else close();});
-    el('mission-menu').addEventListener('click',()=>{portraitStop();speech?.stop();api.sound();if(kind==='complete'){campaign.replay();release();kind='';api.restart();}else location.hash='menu';});
+    el('mission-continue').addEventListener('click',()=>{if(kind==='complete'){home();return;}conversation?.end();speech?.stop();api.sound();if(kind==='attacked'){campaign.retry();release();kind='';api.restart();}else close();});
+    el('mission-menu').addEventListener('click',()=>{window.C72VictoryAudio?.stop();conversation?.end();speech?.stop();api.sound();if(kind==='complete'){campaign.replay();release();kind='';api.restart();}else location.hash='menu';});
     return {
+      frame(dt,time){conversation?.update(dt,time,speech?.energy?.()||0,speech?.playing?.()||false);},
       campaign,prepare(){assign();lastHUD=-Infinity;refresh();},update,open,
       resume(){const s=campaign.snapshot();if(s.phase==='feedback')show('result');else if(s.phase==='attacked'){if(api.death)api.death(()=>show('attacked'));else show('attacked');}else if(s.phase==='complete')show('complete');else if(!s.briefed)journey?.show('briefing');},
-      guidebook(){speech?.stop();portraitStop();journey?.show('guidebook');},
-      leave(){journey?.leave();portraitStop();speech?.stop();kind='';overlay.hidden=true;},
-      preferences(p){lang=p.language==='bn'?1:0;speech?.preferences?.(p);journey?.preferences(p);refresh();if(kind)render();},
+      guidebook(){speech?.stop();conversation?.end();journey?.show('guidebook');},
+      leave(){window.C72VictoryAudio?.stop();journey?.leave();conversation?.end();speech?.stop();kind='';overlay.hidden=true;},
+      preferences(p){currentPrefs=p;if(p.muted||p.effects===false||p.effectsVolume===0)window.C72VictoryAudio?.stop();lang=p.language==='bn'?1:0;speech?.preferences?.(p);journey?.preferences(p);refresh();if(kind)render();},
       point(){return target&&campaign.snapshot().phase==='explore'?{x:target.x,z:target.z,label:name()}:null;},
       key(event){
         if(journey?.active())return journey.key(event);
@@ -165,7 +197,7 @@ window.C72Missions=(()=>{
           const first=buttons[0],last=buttons[buttons.length-1];if(event.shiftKey&&(document.activeElement===first||!buttons.includes(document.activeElement))||!event.shiftKey&&document.activeElement===last){event.preventDefault();(event.shiftKey?last:first).focus();}return true;
         }
         if(event.code==='Escape'){event.preventDefault();if(!event.repeat)close();return true;}
-        if(kind==='dialogue'&&event.target?.tagName!=='INPUT'&&/^Digit[123]$/.test(event.code)){event.preventDefault();if(!event.repeat)answer(choices[Number(event.code.slice(-1))-1]);return true;}
+        if(kind==='dialogue'&&event.target?.tagName!=='INPUT'&&/^Digit[123]$/.test(event.code)){event.preventDefault();if(!event.repeat){if(intro){el('mission-options').children[Number(event.code.slice(-1))-1]?.click();}else if(!replies){speech?.stop();showReplies();el('mission-options').children[0]?.focus();}else answer(choices[Number(event.code.slice(-1))-1]);}return true;}
         return true;
       }
     };
