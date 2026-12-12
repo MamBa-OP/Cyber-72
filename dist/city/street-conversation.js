@@ -29,19 +29,17 @@ window.C72StreetConversation={create(api){
     if(person===next&&saved)return;end();if(!next||Math.hypot(next.x-api.player.x,next.z-api.player.z)>6)return;person=next;
     saved={position:api.camera.position.clone(),quaternion:api.camera.quaternion.clone(),visible:api.hero.root.visible};
     const yaw=Math.atan2(api.player.x-next.x,api.player.z-next.z),ground=S.groundAt(next.x,next.z);
-    look.set(next.x,ground+1.28,next.z);
-    // Use a close three-quarter view beside the player-to-NPC line. A camera
-    // directly behind the player frames Rakib's head instead of the speaker.
+    look.set(next.x,ground+1.15,next.z);
+    // Choose a clear shoulder on the player's side, with a short-camera fallback.
     let best=-Infinity;
-    for(const offset of [.92,-.92,1.18,-1.18,.72,-.72]){
-      const angle=yaw+offset;let distance=1.42;
-      for(let d=.24;d<=1.42;d+=.07){
-        const x=next.x+Math.sin(angle)*d,z=next.z+Math.cos(angle)*d,y=ground+1.58;
-        const wall=api.world.near(x,z).some(b=>b.top>y-.15&&b.bottom<y+.15&&x>b.x0-.12&&x<b.x1+.12&&z>b.z0-.12&&z<b.z1+.12);
-        if(y<S.groundAt(x,z)+.2||wall){distance=Math.max(.3,d-.18);break;}
+    for(const offset of [.32,-.32,.65,-.65,0,1,-1]){
+      const angle=yaw+offset;let distance=1.85;
+      for(let d=.3;d<=1.9;d+=.12){
+        const x=next.x+Math.sin(angle)*d,z=next.z+Math.cos(angle)*d,y=ground+1.6;
+        if(y<S.groundAt(x,z)+.2||api.world.near(x,z).some(b=>b.top>y-.15&&b.bottom<y+.15&&x>b.x0-.2&&x<b.x1+.2&&z>b.z0-.2&&z<b.z1+.2)){distance=Math.max(.35,d-.24);break;}
       }
       const x=next.x+Math.sin(angle)*distance,z=next.z+Math.cos(angle)*distance;
-      const score=-Math.abs(distance-1.12)-Math.abs(Math.abs(offset)-.9)*.45-(Math.hypot(x-api.player.x,z-api.player.z)<.6?1.2:0);
+      const score=distance-Math.abs(offset)*.15-(Math.hypot(x-api.player.x,z-api.player.z)<.55?1.5:0);
       if(score>best){best=score;eye.set(x,ground+1.6,z);}
     }
     api.player.vx=api.player.vz=0;
@@ -57,15 +55,14 @@ window.C72StreetConversation={create(api){
     opening+=(energy-opening)*Math.min(1,dt*14);
     if(face){face.mesh.morphTargetInfluences[face.index]=reduced?0:opening;const phase=(time+person.seed*.31)%4.7;face.mesh.morphTargetInfluences[face.index+1]=reduced?0:Math.max(0,1-Math.abs(phase-.12)/.12);}
     // Put the face above subtitles even on a short landscape phone viewport.
-    look.y=S.groundAt(person.x,person.z)+(api.camera.aspect>2.05?1.18:1.34);
+    look.y=S.groundAt(person.x,person.z)+(api.camera.aspect>2.05?1.05:1.36);
     framing.position.copy(eye);framing.lookAt(look);rotation.copy(framing.quaternion);
     const ease=reduced?1:1-Math.exp(-dt*5);
     // Snap if an interpolated point would cross a shop wall.
     const next=api.camera.position.clone().lerp(eye,ease);
     const blocked=api.world.near(next.x,next.z).some(b=>b.top>next.y&&b.bottom<next.y&&next.x>b.x0&&next.x<b.x1&&next.z>b.z0&&next.z<b.z1);
     api.camera.position.lerp(eye,blocked?1:ease);api.camera.quaternion.slerp(rotation,blocked?1:ease);
-    // Hide Rakib for the close NPC shot so the player's head cannot block it.
-    api.hero.root.visible=false;
+    api.hero.root.visible=Math.hypot(api.camera.position.x-api.player.x,api.camera.position.z-api.player.z)>.55;
     // Pedestrians keep their routes, but cannot put a head through the lens or
     // obscure the speaker. Normal visibility returns with the next city frame.
     const cx=api.camera.position.x,cz=api.camera.position.z,dx=person.x-cx,dz=person.z-cz,length=dx*dx+dz*dz;

@@ -107,8 +107,7 @@ window.C72Missions=(()=>{
     }
     function show(which){
       window.C72VictoryAudio?.stop();victoryPlayed=false;
-      if(which==='dialogue')intro=!!window.C72Chats;
-      else intro=false;
+      if(which!=='dialogue')intro=false;
       speech?.stop();kind=which;replies=false;openedAt=performance.now();render();
       const speaker=target||api.life.people.find(p=>p.seed===campaign.snapshot().previousSeed);
       if(which!=='attacked')conversation?.begin(speaker);else conversation?.end();
